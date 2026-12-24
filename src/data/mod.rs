@@ -81,7 +81,7 @@ impl Data
     }
 
     // Creates the table if needed and reports whether it already holds entries
-    async fn check_db(database: &Pool<Sqlite>) -> Result<bool, Error>
+    pub(crate) async fn check_db(database: &Pool<Sqlite>) -> Result<bool, Error>
     {
         sqlx::query(
             "CREATE TABLE IF NOT EXISTS guids (

@@ -14,6 +14,7 @@ use tracing::{
 use crate::data::{
     Data,
     Error,
+    rss::release_entry,
 };
 
 pub async fn ready(http: &Arc<serenity::Http>, bot_data: &serenity::Ready, custom_data: &Arc<Data>)
@@ -80,12 +81,22 @@ pub async fn ready(http: &Arc<serenity::Http>, bot_data: &serenity::Ready, custo
                             .all_users(false)
                             .roles(data.guild.update_role.into_iter().collect::<Vec<_>>());
 
-                        let _ = serenity::CreateMessage::new()
+                        let sent = serenity::CreateMessage::new()
                             .content(message)
                             .allowed_mentions(allowed_mentions)
                             .components(vec![action_row.clone()])
                             .execute(&http, updates_channel.widen())
                             .await;
+
+                        if let Err(e) = sent
+                        {
+                            error!("Could not post an announcement, will try again: {:?}", e);
+
+                            if let Err(e) = release_entry(&data.database, &entry.guid).await
+                            {
+                                error!("Could not queue the announcement again: {:?}", e);
+                            }
+                        }
                     }
                 },
                 Err(e) =>
