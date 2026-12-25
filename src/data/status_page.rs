@@ -1,3 +1,5 @@
+use std::fmt;
+
 use serde::Deserialize;
 
 use crate::data::Error;
@@ -5,12 +7,24 @@ use crate::data::Error;
 const MAX_PAGES: usize = 20;
 const API_ORIGIN: &str = "https://uptime.betterstack.com/";
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct StatusPageSettings
 {
     pub link: String,
     pub token: String,
     pub page_id: String,
+}
+
+impl fmt::Debug for StatusPageSettings
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result
+    {
+        f.debug_struct("StatusPageSettings")
+            .field("link", &self.link)
+            .field("token", &format_args!("[redacted]"))
+            .field("page_id", &self.page_id)
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -102,7 +116,10 @@ fn is_api_url(url: &str) -> bool
 #[cfg(test)]
 mod tests
 {
-    use super::is_api_url;
+    use super::{
+        StatusPageSettings,
+        is_api_url,
+    };
 
     #[test]
     fn follows_only_api_pages()
@@ -113,5 +130,23 @@ mod tests
         assert!(!is_api_url("https://uptime.betterstack.com.example.net/api"));
         assert!(!is_api_url("http://uptime.betterstack.com/api"));
         assert!(!is_api_url("https://example.net/?u=https://uptime.betterstack.com/"));
+    }
+
+    #[test]
+    fn debug_output_shows_placeholders()
+    {
+        let settings = StatusPageSettings {
+            link: "https://status.example.net/".to_string(),
+            token: "sample-token-value".to_string(),
+            page_id: "12345".to_string(),
+        };
+
+        for output in [format!("{settings:?}"), format!("{settings:#?}")]
+        {
+            assert!(!output.contains("sample-token-value"));
+            assert!(output.contains("token: [redacted]"));
+            assert!(output.contains("https://status.example.net/"));
+            assert!(output.contains("12345"));
+        }
     }
 }
